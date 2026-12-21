@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Каса колективу — Облік внесків</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Telegram Web App SDK -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            tg: {
+              blue: '#2481cc',
+              blueDark: '#1d6fb0',
+              green: '#2ecc71',
+              red: '#e74c3c',
+              bgLight: '#f4f4f5',
+              cardLight: '#ffffff',
+              bgDark: '#0f172a',
+              cardDark: '#1e293b',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Плавні анімації та оптимізація для мобільних екранів */
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .fade-in {
+      animation: fadeIn 0.2s ease-out;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Кастомний скролбар для десктопу */
+    ::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.4);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="bg-slate-200 dark:bg-slate-950 text-slate-900 dark:text-slate-100 min-h-screen transition-colors duration-200">
+
+  <!-- Головний мобільний контейнер (max-width: 480px) -->
+  <div id="app" class="max-w-[480px] mx-auto min-h-screen bg-[#f4f4f5] dark:bg-[#0f172a] shadow-2xl flex flex-col relative">
+
+    <!-- Верхня панель (Header) -->
+    <header class="sticky top-0 z-20 bg-white/90 dark:bg-[#1e293b]/90 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 px-4 pt-4 pb-3">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-[#2481cc] text-white flex items-center justify-center shadow-sm shadow-[#2481cc]/30">
+            <!-- SVG іконка гаманця -->
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a2.25 2.25 0 00-2.25-2.25H15a3 3 0 11-6 0H5.25A2.25 2.25 0 003 12m18 0v6a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 18v-6m18 0V9M3 12V9m18 0a2.25 2.25 0 00-2.25-2.25H5.25A2.25 2.25 0 003 9m18 0V6a2.25 2.25 0 00-2.25-2.25H5.25A2.25 2.25 0 003 6v3" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-base font-bold leading-tight tracking-tight">Каса колективу</h1>
+            <button id="editFeeBtn" class="text-xs font-medium text-[#2481cc] hover:underline flex items-center gap-1 mt-0.5" title="Змінити розмір внеску">
+              <span>Внесок: <strong id="headerFeeDisplay">200</strong> грн/міс</span>
+              <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Кнопки дій: Тема та Налаштування -->
+        <div class="flex items-center gap-1.5">
+          <button id="copyReportBtn" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition" title="Копіювати звіт для Telegram">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8.625 9.75a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H8.25m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H12m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0h-.375m-13.5 3.01c0 1.6 1.123 2.994 2.707 3.227 1.087.16 2.185.283 3.293.369V21l4.184-4.183a1.14 1.14 0 01.778-.332 48.294 48.294 0 005.83-.498c1.585-.233 2.708-1.626 2.708-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.394 48.394 0 0012 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v6.018z" />
+            </svg>
+          </button>
+          <button id="themeToggleBtn" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition" title="Змінити тему">
+            <svg id="sunIcon" class="w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z" />
+            </svg>
+            <svg id="moonIcon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Селектор місяця -->
+      <div class="flex items-center justify-between mt-3 bg-slate-100 dark:bg-slate-800/80 rounded-2xl p-1">
+        <button id="prevMonthBtn" class="p-2 rounded-xl hover:bg-white dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition active:scale-95" aria-label="Попередній місяць">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
+          </svg>
+        </button>
+        <div class="text-center">
+          <div id="currentMonthLabel" class="text-sm font-semibold text-slate-800 dark:text-slate-100 capitalize">Грудень 2026</div>
+        </div>
+        <button id="nextMonthBtn" class="p-2 rounded-xl hover:bg-white dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition active:scale-95" aria-label="Наступний місяць">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Основний контент (з відступом для нижньої навігації) -->
+    <main class="flex-1 px-4 py-4 pb-24 space-y-4">
+
+      <!-- Блок статистики каси (Дашборд) -->
+      <section class="space-y-3">
+        <!-- Головна картка: Загальний залишок -->
+        <div class="bg-gradient-to-br from-[#2481cc] to-[#1a6bb0] text-white rounded-3xl p-4 shadow-lg shadow-[#2481cc]/20">
+          <div class="flex items-start justify-between">
+            <div>
+              <p class="text-xs font-medium text-blue-100 uppercase tracking-wider">Загальний залишок у касі</p>
+              <p id="totalBalanceDisplay" class="text-3xl font-bold mt-1 tracking-tight">0 грн</p>
+            </div>
+            <button id="resetDataBtn" class="text-xs bg-white/15 hover:bg-white/25 px-2.5 py-1.5 rounded-xl font-medium transition active:scale-95" title="Скинути до початкових даних">
+              Скинути
+            </button>
+          </div>
+          <div class="flex items-center gap-4 mt-3 pt-3 border-t border-white/15 text-xs text-blue-50">
+            <div>
+              <span class="opacity-80">Усього зібрано:</span>
+              <strong id="allTimeIncomeDisplay" class="font-semibold ml-1">0 грн</strong>
+            </div>
+            <div>
+              <span class="opacity-80">Витрачено:</span>
+              <strong id="allTimeExpenseDisplay" class="font-semibold ml-1">0 грн</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- Дві міні-картки: Зібрано / Борг за місяць -->
+        <div class="grid grid-cols-2 gap-3">
+          <div class="bg-white dark:bg-[#1e293b] rounded-2xl p-3.5 shadow-sm border border-slate-200/70 dark:border-slate-800">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Зібрано за місяць</span>
+              <span class="w-2 h-2 rounded-full bg-[#2ecc71]"></span>
+            </div>
+            <p id="monthCollectedDisplay" class="text-xl font-bold text-[#2ecc71] mt-1">0 грн</p>
+            <p id="monthPaidCountDisplay" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">0 / 0 сплачено</p>
+          </div>
+
+          <div class="bg-white dark:bg-[#1e293b] rounded-2xl p-3.5 shadow-sm border border-slate-200/70 dark:border-slate-800">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Борг за місяць</span>
+              <span class="w-2 h-2 rounded-full bg-[#e74c3c]"></span>
+            </div>
+            <p id="monthDebtDisplay" class="text-xl font-bold text-[#e74c3c] mt-1">0 грн</p>
+            <p id="monthUnpaidCountDisplay" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">0 боржників</p>
+          </div>
+        </div>
+
+        <!-- Прогрес-бар виконання плану -->
+        <div class="bg-white dark:bg-[#1e293b] rounded-2xl p-3.5 shadow-sm border border-slate-200/70 dark:border-slate-800">
+          <div class="flex items-center justify-between text-xs mb-2">
+            <span class="font-medium text-slate-600 dark:text-slate-300">Виконання плану збору</span>
+            <span id="progressPercentDisplay" class="font-bold text-[#2481cc]">0%</span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+            <div id="progressBarFill" class="h-full bg-[#2ecc71] rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Вкладка 1: Учасники -->
+      <section id="membersTab" class="space-y-3 fade-in">
+        <!-- Пошук та кнопка додавання -->
+        <div class="flex items-center gap-2">
+          <div class="relative flex-1">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+            </svg>
+            <input
+              type="text"
+              id="searchMemberInput"
+              placeholder="Пошук учасника..."
+              class="w-full pl-9 pr-3 py-2.5 text-sm bg-white dark:bg-[#1e293b] border border-slate-200/80 dark:border-slate-700 rounded-2xl focus:outline-none focus:ring-2 focus:ring-[#2481cc]/40 transition"
+            />
+          </div>
+          <button
+            id="openAddMemberBtn"
+            class="px-3.5 py-2.5 bg-[#2481cc] hover:bg-[#1d6fb0] text-white text-sm font-semibold rounded-2xl shadow-sm active:scale-95 transition flex items-center gap-1 whitespace-nowrap"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+            </svg>
+            <span>Додати</span>
+          </button>
+        </div>
+
+        <!-- Швидкі фільтри -->
+        <div class="flex items-center gap-2">
+          <button data-filter="all" class="filter-chip flex-1 py-2 text-xs font-semibold rounded-xl transition bg-[#2481cc] text-white shadow-sm">
+            Всі (<span id="countAll">0</span>)
+          </button>
+          <button data-filter="paid" class="filter-chip flex-1 py-2 text-xs font-semibold rounded-xl transition bg-white dark:bg-[#1e293b] text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-800">
+            Сплачено (<span id="countPaid">0</span>)
+          </button>
+          <button data-filter="debt" class="filter-chip flex-1 py-2 text-xs font-semibold rounded-xl transition bg-white dark:bg-[#1e293b] text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-800">
+            Борг (<span id="countDebt">0</span>)
+          </button>
+        </div>
+
+        <!-- Список учасників -->
+        <div id="membersList" class="space-y-2">
+          <!-- Генерується через JS -->
+        </div>
+      </section>
+
+      <!-- Вкладка 2: Витрати -->
+      <section id="expensesTab" class="space-y-3 hidden fade-in">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold text-slate-700 dark:text-slate-200">Журнал витрат</h2>
+          <button
+            id="openAddExpenseBtn"
+            class="px-3.5 py-2 bg-[#2481cc] hover:bg-[#1d6fb0] text-white text-xs font-semibold rounded-xl shadow-sm active:scale-95 transition flex items-center gap-1"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+            </svg>
+            <span>Додати витрату</span>
+          </button>
+        </div>
+
+        <!-- Список витрат -->
+        <div id="expensesList" class="space-y-2">
+          <!-- Генерується через JS -->
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Нижня навігація (Bottom Navigation Bar) -->
+    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[480px] bg-white/95 dark:bg-[#1e293b]/95 backdrop-blur-md border-t border-slate-200/80 dark:border-slate-800 px-4 py-2 z-20 flex items-center gap-2">
+      <button data-tab="members" class="nav-btn flex-1 flex flex-col items-center justify-center py-1.5 rounded-2xl text-[#2481cc] bg-[#2481cc]/10 font-semibold transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z" />
+        </svg>
+        <span class="text-[11px] mt-0.5">Учасники</span>
+      </button>
+
+      <button data-tab="expenses" class="nav-btn flex-1 flex flex-col items-center justify-center py-1.5 rounded-2xl text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 font-medium transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18.75a60.07 60.07 0 0115.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 013 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-.375m1.5-1.5H21a.75.75 0 00-.75.75v.75m0 0H3.75m0 0h-.375a1.125 1.125 0 01-1.125-1.125V15m1.5 1.5v-.75A.75.75 0 003 15h-.75M15 10.5a3 3 0 11-6 0 3 3 0 016 0zm3 0h.008v.008H18V10.5zm-12 0h.008v.008H6V10.5z" />
+        </svg>
+        <span class="text-[11px] mt-0.5">Витрати</span>
+      </button>
+    </nav>
+
+    <!-- Модальне вікно: Додати учасника -->
+    <div id="addMemberModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/50 backdrop-blur-xs p-0 sm:p-4">
+      <div class="bg-white dark:bg-[#1e293b] w-full max-w-[480px] rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-bold">Новий учасник</h3>
+          <button data-close="addMemberModal" class="p-1.5 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500">✕</button>
+        </div>
+        <form id="addMemberForm" class="space-y-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Ім'я та прізвище</label>
+            <input
+              type="text"
+              id="newMemberName"
+              required
+              placeholder="Наприклад: Олександр Шевченко"
+              class="w-full px-3.5 py-2.5 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2481cc]"
+            />
+          </div>
+          <button type="submit" class="w-full py-3 bg-[#2481cc] hover:bg-[#1d6fb0] text-white text-sm font-semibold rounded-2xl shadow-sm active:scale-[0.99] transition">
+            Зберегти учасника
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Модальне вікно: Додати витрату -->
+    <div id="addExpenseModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/50 backdrop-blur-xs p-0 sm:p-4">
+      <div class="bg-white dark:bg-[#1e293b] w-full max-w-[480px] rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-bold">Нова витрата</h3>
+          <button data-close="addExpenseModal" class="p-1.5 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500">✕</button>
+        </div>
+        <form id="addExpenseForm" class="space-y-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Опис витрати</label>
+            <input
+              type="text"
+              id="newExpenseTitle"
+              required
+              placeholder="Наприклад: Кава та печиво в офіс"
+              class="w-full px-3.5 py-2.5 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2481cc]"
+            />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Сума (грн)</label>
+              <input
+                type="number"
+                id="newExpenseAmount"
+                min="1"
+                required
+                placeholder="350"
+                class="w-full px-3.5 py-2.5 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2481cc]"
+              />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Дата</label>
+              <input
+                type="date"
+                id="newExpenseDate"
+                required
+                class="w-full px-3 py-2.5 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2481cc]"
+              />
+            </div>
+          </div>
+          <button type="submit" class="w-full py-3 bg-[#e74c3c] hover:bg-red-600 text-white text-sm font-semibold rounded-2xl shadow-sm active:scale-[0.99] transition">
+            Записати витрату
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Модальне вікно: Змінити розмір внеску -->
+    <div id="editFeeModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/50 backdrop-blur-xs p-0 sm:p-4">
+      <div class="bg-white dark:bg-[#1e293b] w-full max-w-[480px] rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-bold">Розмір щомісячного внеску</h3>
+          <button data-close="editFeeModal" class="p-1.5 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500">✕</button>
+        </div>
+        <form id="editFeeForm" class="space-y-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Сума з одного учасника (грн)</label>
+            <input
+              type="number"
+              id="feeAmountInput"
+              min="1"
+              required
+              class="w-full px-3.5 py-2.5 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2481cc]"
+            />
+          </div>
+          <button type="submit" class="w-full py-3 bg-[#2481cc] hover:bg-[#1d6fb0] text-white text-sm font-semibold rounded-2xl shadow-sm transition">
+            Оновити тариф
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Модальне вікно: Підтвердження скидання даних -->
+    <div id="resetConfirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-xs p-4">
+      <div class="bg-white dark:bg-[#1e293b] w-full max-w-[340px] rounded-3xl p-5 shadow-2xl space-y-4 text-center">
+        <h3 class="text-base font-bold">Скинути всі дані?</h3>
+        <p class="text-xs text-slate-500 dark:text-slate-400">
+          Усі ваші зміни, додані учасники та витрати будуть замінені на початкові демонстраційні дані.
+        </p>
+        <div class="flex gap-2">
+          <button data-close="resetConfirmModal" class="flex-1 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-semibold">Скасувати</button>
+          <button id="confirmResetBtn" class="flex-1 py-2.5 rounded-xl bg-[#e74c3c] text-white text-sm font-semibold">Скинути</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast-повідомлення -->
+    <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-[60] bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs font-medium px-4 py-2.5 rounded-2xl shadow-xl opacity-0 pointer-events-none transition-all duration-200 whitespace-nowrap">
+      Повідомлення
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. Ініціалізація Telegram Web App (безпечно для звичайного браузера)
+    // =========================================================================
+    const tg = window.Telegram?.WebApp;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+      // Синхронізація теми з Telegram, якщо відкрито всередині месенджера
+      if (tg.colorScheme === 'dark') {
+        document.documentElement.classList.add('dark');
+      }
+    }
+
+    // =========================================================================
+    // 2. Константи та початкові демонстраційні дані
+    // =========================================================================
+    const STORAGE_KEY = 'collective_fund_tma_v1';
+
+    const MONTH_NAMES = [
+      'Січень', 'Лютий', 'Березень', 'Квітень', 'Травень', 'Червень',
+      'Липень', 'Серпень', 'Вересень', 'Жовтень', 'Листопад', 'Грудень'
+    ];
+
+    const DEFAULT_STATE = {
+      feeAmount: 200,
+      currentYear: 2026,
+      currentMonth: 11, // 0-indexed: 11 = Грудень 2026
+      members: [
+        { id: 'm1', name: 'Іван Коваленко' },
+        { id: 'm2', name: 'Олена Бондар' },
+        { id: 'm3', name: 'Сергій Мельник' },
+        { id: 'm4', name: 'Андрій Ткаченко' },
+        { id: 'm5', name: 'Наталія Кравченко' },
+        { id: 'm6', name: 'Максим Олійник' },
+        { id: 'm7', name: 'Ірина Шевчук' },
+        { id: 'm8', name: 'Дмитро Поліщук' },
+        { id: 'm9', name: 'Анна Лисенко' },
+        { id: 'm10', name: 'Віталій Мороз' }
+      ],
+      // Ключ формату "YYYY-MM", значення — масив ID учасників, які сплатили
+      payments: {
+        '2026-11': ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'm9', 'm10'], // Листопад 2026
+        '2026-12': ['m1', 'm2', 'm3', 'm5', 'm6', 'm7', 'm9'] // Грудень 2026 (7 / 10 сплачено)
+      },
+      expenses: [
+        { id: 'e1', title: 'Кава та чай у спільну зону', amount: 420, date: '2026-12-10' },
+        { id: 'e2', title: 'Вода в кулер (2 бутлі)', amount: 260, date: '2026-12-03' },
+        { id: 'e3', title: 'Одноразові стаканчики та серветки', amount: 180, date: '2026-11-24' }
+      ]
+    };
+
+    // Стан UI
+    let state = loadState();
+    let activeTab = 'members';
+    let memberFilter = 'all';
+    let searchQuery = '';
+
+    // =========================================================================
+    // 3. Робота з localStorage
+    // =========================================================================
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          return JSON.parse(saved);
+        }
+      } catch (e) {
+        console.warn('Не вдалося завантажити дані з localStorage:', e);
+      }
+      return JSON.parse(JSON.stringify(DEFAULT_STATE));
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn('Не вдалося зберегти дані у localStorage:', e);
+      }
+    }
+
+    function getMonthKey(year = state.currentYear, month = state.currentMonth) {
+      const m = String(month + 1).padStart(2, '0');
+      return `${year}-${m}`;
+    }
+
+    function formatCurrency(num) {
+      return `${num.toLocaleString('uk-UA')} грн`;
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.classList.remove('opacity-0', 'pointer-events-none', '-translate-y-2');
+      toast.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        toast.classList.remove('opacity-100', 'translate-y-0');
+        toast.classList.add('opacity-0', 'pointer-events-none', '-translate-y-2');
+      }, 2200);
+    }
+
+    // =========================================================================
+    // 4. Рендеринг інтерфейсу
+    // =========================================================================
+    function render() {
+      renderHeader();
+      renderDashboard();
+      renderMembers();
+      renderExpenses();
+      updateThemeIcons();
+    }
+
+    function renderHeader() {
+      document.getElementById('headerFeeDisplay').textContent = state.feeAmount;
+      document.getElementById('currentMonthLabel').textContent = `${MONTH_NAMES[state.currentMonth]} ${state.currentYear}`;
+    }
+
+    function renderDashboard() {
+      const monthKey = getMonthKey();
+      const paidIds = state.payments[monthKey] || [];
+      const validPaidIds = paidIds.filter(id => state.members.some(m => m.id === id));
+
+      const totalMembers = state.members.length;
+      const paidCount = validPaidIds.length;
+      const debtCount = Math.max(0, totalMembers - paidCount);
+
+      const monthCollected = paidCount * state.feeAmount;
+      const monthDebt = debtCount * state.feeAmount;
+      const progressPct = totalMembers > 0 ? Math.round((paidCount / totalMembers) * 100) : 0;
+
+      // Підрахунок загального приходу за всі місяці
+      let totalPaymentsCount = 0;
+      Object.values(state.payments).forEach(list => {
+        totalPaymentsCount += list.filter(id => state.members.some(m => m.id === id)).length;
+      });
+      const allTimeIncome = totalPaymentsCount * state.feeAmount;
+      const allTimeExpense = state.expenses.reduce((sum, item) => sum + Number(item.amount || 0), 0);
+      const totalBalance = allTimeIncome - allTimeExpense;
+
+      document.getElementById('totalBalanceDisplay').textContent = formatCurrency(totalBalance);
+      document.getElementById('allTimeIncomeDisplay').textContent = formatCurrency(allTimeIncome);
+      document.getElementById('allTimeExpenseDisplay').textContent = formatCurrency(allTimeExpense);
+
+      document.getElementById('monthCollectedDisplay').textContent = formatCurrency(monthCollected);
+      document.getElementById('monthPaidCountDisplay').textContent = `${paidCount} / ${totalMembers} сплачено`;
+
+      document.getElementById('monthDebtDisplay').textContent = formatCurrency(monthDebt);
+      document.getElementById('monthUnpaidCountDisplay').textContent =
+        debtCount === 0 ? 'Усі сплатили!' : `${debtCount} ${getDebtorsWord(debtCount)}`;
+
+      document.getElementById('progressPercentDisplay').textContent = `${progressPct}%`;
+      document.getElementById('progressBarFill').style.width = `${progressPct}%`;
+
+      // Оновлення лічильників у фільтрах
+      document.getElementById('countAll').textContent = totalMembers;
+      document.getElementById('countPaid').textContent = paidCount;
+      document.getElementById('countDebt').textContent = debtCount;
+    }
+
+    function getDebtorsWord(count) {
+      const mod10 = count % 10;
+      const mod100 = count % 100;
+      if (mod10 === 1 && mod100 !== 11) return 'боржник';
+      if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return 'боржники';
+      return 'боржників';
+    }
+
+    function renderMembers() {
+      const container = document.getElementById('membersList');
+      const monthKey = getMonthKey();
+      const paidIds = new Set(state.payments[monthKey] || []);
+
+      const filtered = state.members.filter(member => {
+        const matchesSearch = member.name.toLowerCase().includes(searchQuery.toLowerCase());
+        const isPaid = paidIds.has(member.id);
+        if (memberFilter === 'paid') return matchesSearch && isPaid;
+        if (memberFilter === 'debt') return matchesSearch && !isPaid;
+        return matchesSearch;
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white dark:bg-[#1e293b] rounded-2xl p-6 text-center text-sm text-slate-400 border border-slate-200/70 dark:border-slate-800">
+            Учасників не знайдено
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = filtered.map(member => {
+        const isPaid = paidIds.has(member.id);
+        const initials = member.name
+          .split(' ')
+          .map(part => part[0] || '')
+          .join('')
+          .slice(0, 2)
+          .toUpperCase();
+
+        return `
+          <div class="bg-white dark:bg-[#1e293b] rounded-2xl p-3 shadow-sm border border-slate-200/70 dark:border-slate-800 flex items-center justify-between gap-3 transition">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-10 h-10 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${
+                isPaid
+                  ? 'bg-[#2ecc71]/15 text-[#27ae60] dark:text-[#2ecc71]'
+                  : 'bg-[#e74c3c]/15 text-[#c0392b] dark:text-[#e74c3c]'
+              }">
+                ${escapeHtml(initials)}
+              </div>
+              <div class="min-w-0">
+                <p class="text-sm font-semibold text-slate-800 dark:text-slate-100 truncate">${escapeHtml(member.name)}</p>
+                <p class="text-xs font-medium ${isPaid ? 'text-[#2ecc71]' : 'text-[#e74c3c]'}">
+                  ${isPaid ? 'Сплачено • ' + formatCurrency(state.feeAmount) : 'Борг • ' + formatCurrency(state.feeAmount)}
+                </p>
+              </div>
+            </div>
+
+            <button
+              onclick="togglePayment('${member.id}')"
+              class="shrink-0 px-3 py-2 rounded-xl text-xs font-semibold transition active:scale-95 ${
+                isPaid
+                  ? 'bg-[#2ecc71]/15 text-[#27ae60] dark:text-[#2ecc71] hover:bg-[#2ecc71]/25'
+                  : 'bg-[#2481cc] text-white hover:bg-[#1d6fb0] shadow-sm shadow-[#2481cc]/20'
+              }"
+            >
+              ${isPaid ? 'Сплачено ✓' : 'Відмітити'}
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderExpenses() {
+      const container = document.getElementById('expensesList');
+      if (state.expenses.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white dark:bg-[#1e293b] rounded-2xl p-6 text-center text-sm text-slate-400 border border-slate-200/70 dark:border-slate-800">
+            Витрат ще немає
+          </div>
+        `;
+        return;
+      }
+
+      const sorted = [...state.expenses].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+      container.innerHTML = sorted.map(exp => `
+        <div class="bg-white dark:bg-[#1e293b] rounded-2xl p-3.5 shadow-sm border border-slate-200/70 dark:border-slate-800 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <p class="text-sm font-semibold text-slate-800 dark:text-slate-100 truncate">${escapeHtml(exp.title)}</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">${formatDate(exp.date)}</p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="text-sm font-bold text-[#e74c3c]">-${formatCurrency(Number(exp.amount))}</span>
+            <button
+              onclick="deleteExpense('${exp.id}')"
+              class="p-1.5 rounded-lg text-slate-400 hover:text-[#e74c3c] hover:bg-red-50 dark:hover:bg-red-900/20 transition"
+              title="Видалити запис"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    function formatDate(dateStr) {
+      if (!dateStr) return '';
+      const [y, m, d] = dateStr.split('-');
+      return `${d}.${m}.${y}`;
+    }
+
+    // =========================================================================
+    // 5. Дії користувача
+    // =========================================================================
+    window.togglePayment = function(memberId) {
+      const monthKey = getMonthKey();
+      if (!state.payments[monthKey]) {
+        state.payments[monthKey] = [];
+      }
+      const idx = state.payments[monthKey].indexOf(memberId);
+      if (idx === -1) {
+        state.payments[monthKey].push(memberId);
+        if (tg?.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
+      } else {
+        state.payments[monthKey].splice(idx, 1);
+      }
+      saveState();
+      renderDashboard();
+      renderMembers();
+    };
+
+    window.deleteExpense = function(expenseId) {
+      state.expenses = state.expenses.filter(e => e.id !== expenseId);
+      saveState();
+      renderDashboard();
+      renderExpenses();
+      showToast('Витрату видалено');
+    };
+
+    // Перемикання місяців
+    document.getElementById('prevMonthBtn').addEventListener('click', () => {
+      state.currentMonth -= 1;
+      if (state.currentMonth < 0) {
+        state.currentMonth = 11;
+        state.currentYear -= 1;
+      }
+      saveState();
+      render();
+    });
+
+    document.getElementById('nextMonthBtn').addEventListener('click', () => {
+      state.currentMonth += 1;
+      if (state.currentMonth > 11) {
+        state.currentMonth = 0;
+        state.currentYear += 1;
+      }
+      saveState();
+      render();
+    });
+
+    // Вкладки (Учасники / Витрати)
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeTab = btn.dataset.tab;
+        document.querySelectorAll('.nav-btn').forEach(b => {
+          b.className = 'nav-btn flex-1 flex flex-col items-center justify-center py-1.5 rounded-2xl text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 font-medium transition';
+        });
+        btn.className = 'nav-btn flex-1 flex flex-col items-center justify-center py-1.5 rounded-2xl text-[#2481cc] bg-[#2481cc]/10 font-semibold transition';
+
+        document.getElementById('membersTab').classList.toggle('hidden', activeTab !== 'members');
+        document.getElementById('expensesTab').classList.toggle('hidden', activeTab !== 'expenses');
+      });
+    });
+
+    // Пошук і фільтри
+    document.getElementById('searchMemberInput').addEventListener('input', (e) => {
+      searchQuery = e.target.value;
+      renderMembers();
+    });
+
+    document.querySelectorAll('.filter-chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        memberFilter = chip.dataset.filter;
+        document.querySelectorAll('.filter-chip').forEach(c => {
+          c.className = 'filter-chip flex-1 py-2 text-xs font-semibold rounded-xl transition bg-white dark:bg-[#1e293b] text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-800';
+        });
+        chip.className = 'filter-chip flex-1 py-2 text-xs font-semibold rounded-xl transition bg-[#2481cc] text-white shadow-sm';
+        renderMembers();
+      });
+    });
+
+    // Модальні вікна
+    function openModal(id) {
+      const el = document.getElementById(id);
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      el.classList.add('hidden');
+      el.classList.remove('flex');
+    }
+
+    document.querySelectorAll('[data-close]').forEach(btn => {
+      btn.addEventListener('click', () => closeModal(btn.dataset.close));
+    });
+
+    document.getElementById('openAddMemberBtn').addEventListener('click', () => {
+      document.getElementById('newMemberName').value = '';
+      openModal('addMemberModal');
+      setTimeout(() => document.getElementById('newMemberName').focus(), 100);
+    });
+
+    document.getElementById('openAddExpenseBtn').addEventListener('click', () => {
+      document.getElementById('newExpenseTitle').value = '';
+      document.getElementById('newExpenseAmount').value = '';
+      document.getElementById('newExpenseDate').value = new Date().toISOString().split('T')[0];
+      openModal('addExpenseModal');
+    });
+
+    document.getElementById('editFeeBtn').addEventListener('click', () => {
+      document.getElementById('feeAmountInput').value = state.feeAmount;
+      openModal('editFeeModal');
+    });
+
+    document.getElementById('resetDataBtn').addEventListener('click', () => {
+      openModal('resetConfirmModal');
+    });
+
+    document.getElementById('confirmResetBtn').addEventListener('click', () => {
+      state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+      saveState();
+      render();
+      closeModal('resetConfirmModal');
+      showToast('Дані скинуто до початкових');
+    });
+
+    // Сабміт форм
+    document.getElementById('addMemberForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = document.getElementById('newMemberName').value.trim();
+      if (!name) return;
+      state.members.push({ id: 'm' + Date.now(), name });
+      saveState();
+      render();
+      closeModal('addMemberModal');
+      showToast(`Додано: ${name}`);
+    });
+
+    document.getElementById('addExpenseForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const title = document.getElementById('newExpenseTitle').value.trim();
+      const amount = Number(document.getElementById('newExpenseAmount').value);
+      const date = document.getElementById('newExpenseDate').value;
+      if (!title || amount <= 0) return;
+
+      state.expenses.unshift({ id: 'e' + Date.now(), title, amount, date });
+      saveState();
+      render();
+      closeModal('addExpenseModal');
+      showToast('Витрату записано');
+    });
+
+    document.getElementById('editFeeForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const newFee = Number(document.getElementById('feeAmountInput').value);
+      if (newFee <= 0) return;
+      state.feeAmount = newFee;
+      saveState();
+      render();
+      closeModal('editFeeModal');
+      showToast(`Новий внесок: ${newFee} грн`);
+    });
+
+    // Копіювання звіту в буфер для Telegram-чату
+    document.getElementById('copyReportBtn').addEventListener('click', () => {
+      const monthKey = getMonthKey();
+      const paidIds = new Set(state.payments[monthKey] || []);
+      const paidMembers = state.members.filter(m => paidIds.has(m.id));
+      const debtMembers = state.members.filter(m => !paidIds.has(m.id));
+
+      let totalPaymentsCount = 0;
+      Object.values(state.payments).forEach(list => {
+        totalPaymentsCount += list.filter(id => state.members.some(m => m.id === id)).length;
+      });
+      const totalBalance = (totalPaymentsCount * state.feeAmount) - state.expenses.reduce((s, x) => s + Number(x.amount), 0);
+
+      const report = [
+        `📊 Звіт каси колективу — ${MONTH_NAMES[state.currentMonth]} ${state.currentYear}`,
+        `💰 Загальний залишок: ${formatCurrency(totalBalance)}`,
+        `✅ Зібрано за місяць: ${formatCurrency(paidMembers.length * state.feeAmount)} (${paidMembers.length}/${state.members.length})`,
+        `❗️ Борг: ${formatCurrency(debtMembers.length * state.feeAmount)}`,
+        debtMembers.length > 0
+          ? `\nСписок боржників:\n${debtMembers.map(m => `• ${m.name}`).join('\n')}`
+          : '\n🎉 Усі учасники сплатили внесок!'
+      ].join('\n');
+
+      const textarea = document.createElement('textarea');
+      textarea.value = report;
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast('Звіт скопійовано для чату!');
+      } catch (err) {
+        showToast('Не вдалося скопіювати звіт');
+      }
+      document.body.removeChild(textarea);
+    });
+
+    // Перемикач темної/світлої теми
+    function updateThemeIcons() {
+      const isDark = document.documentElement.classList.contains('dark');
+      document.getElementById('sunIcon').classList.toggle('hidden', !isDark);
+      document.getElementById('moonIcon').classList.toggle('hidden', isDark);
+    }
+
+    document.getElementById('themeToggleBtn').addEventListener('click', () => {
+      document.documentElement.classList.toggle('dark');
+      updateThemeIcons();
+    });
+
+    // Перший рендер
+    render();
+  </script>
+</body>
+</html>
